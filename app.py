@@ -24,7 +24,13 @@ class WeeklyPlan(BaseModel):
     grocery_list: list[GroceryItem]
 
 
-st.set_page_config(page_title="Family Meal Planner", layout="centered")
+st.set_page_config(
+    page_title="Family Meal Planner",
+    page_icon="🍲",
+    layout="centered",
+    initial_sidebar_state="collapsed",
+)
+
 st.title("Weekly Meal & Grocery Planner")
 
 try:
@@ -53,8 +59,25 @@ with st.sidebar:
     cook_nights = st.slider("Cook nights per week", 1, 7, 3)
     time_window = st.text_input("Dinner time window", "16:45 - 17:30")
     preferences = st.text_input(
-        "Taste & rules",
+        "Prefered Taste & rules",
         "Asian flavors, no ready seasoning packets, Finnish frozen shortcuts ok",
+    )
+
+    st.subheader("Portion & Protein Floors")
+    min_raw_chicken_for_2_dinners_g = st.number_input(
+        "Min raw chicken for 2 dinners (g)",
+        min_value=300,
+        max_value=2500,
+        value=850,
+        step=50,
+    )
+## -- this is a rough estimate protein content based on chicken breast. Adjust as necessary for your family's preferences and dietary requirements.
+    chicken_protein_density = st.number_input(
+        "Assumed protein per g raw chicken",
+        min_value=0.15,
+        max_value=0.30,
+        value=0.21,
+        step=0.01,
     )
 
 pantry = st.text_input(
@@ -63,6 +86,9 @@ pantry = st.text_input(
 )
 
 if st.button("Generate Weekly Plan", type="primary"):
+    
+    min_2_dinner_protein_g = round(min_raw_chicken_for_2_dinners_g * chicken_protein_density)
+
     prompt = f"""
 Create a balanced weekly dinner plan with a few fast breakfasts.
 
@@ -79,18 +105,26 @@ shopping unless a meaningful extra amount is needed: {pantry}
 Requirements:
 - Include generous raw protein amounts suitable for the family's needs.
 - Account for cholesterol-conscious choices and smaller, family-friendly portions.
-- Make recipes practical for a 4:45-5:30 PM dinner window.
+- Make recipes practical for a 4:45-5:30 PM dinner cooking window.
 - Give a clear cooking timeline for each day.
 - Keep seasoning mild for the child unless it can be added separately at the table.
-- Do not use ready-made seasoning packets.
+- Do not use ready-made seasoning packets. Finnish frozen shortcuts with minimal additives are allowed.
 - Sunday prep should be short and include batch cooking or make-ahead steps.
 - Produce only the requested structured data.
+
+Hard portion & protein floors:
+    - Baseline raw chicken for 2 dinners: {min_raw_chicken_for_2_dinners_g} g
+    - Equivalent 2-dinner protein floor for non-chicken meals (salmon, extra-lean beef/turkey, tofu+edamame): ~{min_2_dinner_protein_g} g total protein
+    - Translate to realistic raw weights per protein source (do NOT just copy the chicken gram number blindly)
+    - Respect high_cholesterol: favor salmon, extra-lean cuts, or tofu/edamame combos over fatty beef cuts or heavy cream/coconut sauces
+    - Set protein_source_type and estimated_raw_grams on each DayPlan
+
 """
 
     with st.spinner("Planning your week..."):
         try:
             response = client.models.generate_content(
-                model="gemini-2.5-flash",
+                model="gemini-3.5-flash-lite",
                 contents=prompt,
                 config=types.GenerateContentConfig(
                     response_mime_type="application/json",
