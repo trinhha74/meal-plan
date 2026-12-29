@@ -58,7 +58,7 @@ with st.sidebar:
     )
     cook_nights = st.slider("Cook nights per week", 1, 7, 3)
     time_window = st.text_input("Dinner time window", "16:45 - 17:30")
-    preferences = st.text_input(
+    preferences = st.text_area(
         "Prefered Taste & Rules",
         "Asian flavors,\n"
         "no ready seasoning packets,\n"
@@ -130,7 +130,7 @@ Cooldown meals (do not repeat these): {cooldown_text}
 Requirements:
 - Include generous raw protein amounts suitable for the family's needs.
 - Account for cholesterol-conscious choices and smaller, family-friendly portions.
-- Make recipes practical for a 4:45-5:30 PM dinner cooking window.
+- Make recipes practical for a 45 minutes dinner cooking window.
 - Give a clear cooking timeline for each day.
 - Keep seasoning mild for the child unless it can be added separately at the table.
 - Do not use ready-made seasoning packets. Finnish frozen shortcuts with minimal additives are allowed.
@@ -154,10 +154,22 @@ Hard portion & protein floors:
                 config=types.GenerateContentConfig(
                     response_mime_type="application/json",
                     response_schema=WeeklyPlan,
-                    temperature=0.4,
+                    temperature=0.5,
                 ),
             )
-            st.session_state["plan"] = WeeklyPlan.model_validate_json(response.text)
+            plan = WeeklyPlan.model_validate_json(response.text)
+            st.session_state["plan"] = plan
+
+            existing = st.session_state.get("recent_meals", [])
+            new_titles = [
+                day_plan.dinner
+                for day_plan in plan.schedule
+                if not day_plan.is_leftover
+            ]
+            # Deduplicate while preserving order, keep last 18 entries
+            merged = list(dict.fromkeys(existing + new_titles))
+            st.session_state["recent_meals"] = merged[-18:]
+            
         except Exception as exc:
             st.error(f"Could not generate the plan: {exc}")
 
