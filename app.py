@@ -16,6 +16,8 @@ class DayPlan(BaseModel):
     is_leftover: bool
     timeline: str
     portions: str
+    estimated_calories_per_portion: int
+    estimated_protein_g_per_portion: int
 
 
 class WeeklyPlan(BaseModel):
@@ -135,6 +137,9 @@ Requirements:
 - Account for cholesterol-conscious choices and smaller, family-friendly portions.
 - Make recipes practical for a 45 minutes dinner cooking window.
 - Give a clear cooking timeline for each day.
+- Estimate calories and protein for one cooked serving of each dinner, including sauces and cooking fats.
+- Return estimated_calories_per_portion and estimated_protein_g_per_portion as whole numbers.
+- For leftover days, use the same per-portion nutrition estimates as the corresponding cooked dinner.
 - Keep seasoning mild for the child unless it can be added separately at the table.
 - Do not use ready-made seasoning packets. Finnish frozen shortcuts with minimal additives are allowed.
 - Sunday prep should be short and include batch cooking or make-ahead steps.
@@ -201,6 +206,16 @@ if "plan" in st.session_state:
             with st.expander(f"**{day_plan.day}: {day_plan.dinner}**{label}"):
                 st.write(f"**Timeline:** {day_plan.timeline}")
                 st.write(f"**Portions:** {day_plan.portions}")
+                if hasattr(day_plan, "estimated_calories_per_portion") and hasattr(
+                    day_plan, "estimated_protein_g_per_portion"
+                ):
+                    st.write(
+                        "**Estimated per portion:** "
+                        f"~{day_plan.estimated_calories_per_portion} kcal, "
+                        f"~{day_plan.estimated_protein_g_per_portion} g protein"
+                    )
+                else:
+                    st.caption("Generate a new plan to see nutrition estimates.")
 
     with tab3:
         for step in plan.sunday_prep:
