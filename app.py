@@ -62,7 +62,7 @@ with st.sidebar:
     equipment = st.multiselect(
         "Equipment",
         ["Rice Cooker", "Instant Pot", "Oven", "Air Fryer", "Stovetop", "Blender"],
-        default=["Rice Cooker", "Instant Pot"],
+        default=["Rice Cooker", "Instant Pot", "Oven", "Stovetop"],
     )
     cook_nights = st.slider("Cook nights per week", 1, 7, 3)
     time_window = st.text_input("Dinner time window", "16:45 - 17:30")
