@@ -99,9 +99,11 @@ pantry = st.text_input(
     "What's already in your fridge/pantry this Sunday?",
     value="carrot, apple, banana, oat, normal soy sauce, oil",
 )
-    
-    
 
+cravings = st.text_input(
+    "Things I crave",
+    placeholder="e.g., salmon, spicy noodles, crispy potatoes",
+)
 
 
 if st.button("Generate Weekly Plan", type="primary"):
@@ -125,6 +127,7 @@ Time constraint: {time_window}
 Taste and rules: {preferences}
 Already available; use these ingredients when possible and do not add them to
 shopping unless a meaningful extra amount is needed: {pantry}
+Things I crave; incorporate these into the menu when practical: {cravings or "None specified"}
 Cooldown meals (do not repeat these): {cooldown_text}
 
 Requirements:
