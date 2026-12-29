@@ -28,7 +28,7 @@ st.set_page_config(
     page_title="Family Meal Planner",
     page_icon="🍲",
     layout="centered",
-    initial_sidebar_state="collapsed",
+    ## initial_sidebar_state="collapsed",
 )
 
 st.title("Weekly Meal & Grocery Planner")
@@ -47,20 +47,22 @@ with st.sidebar:
         "Who, goals & health flags",
         value=(
             "Husband: 39y, 95kg, 1.83m, gym 4x/wk, high cholesterol.\n"
-            "Me: 34y, 52kg, 1.56m, gym 5x/wk.\n"
+            "Me: 34y, 52kg, 1.56m, gym 2x/wk.\n"
             "Son: 4y, mild seasoning, soft textures."
         ),
     )
     equipment = st.multiselect(
         "Equipment",
-        ["Rice Cooker", "Instant Pot", "Oven", "Air Fryer", "Stovetop"],
+        ["Rice Cooker", "Instant Pot", "Oven", "Air Fryer", "Stovetop", "Blender"],
         default=["Rice Cooker", "Instant Pot"],
     )
     cook_nights = st.slider("Cook nights per week", 1, 7, 3)
     time_window = st.text_input("Dinner time window", "16:45 - 17:30")
     preferences = st.text_input(
-        "Prefered Taste & rules",
-        "Asian flavors, no ready seasoning packets, Finnish frozen shortcuts ok",
+        "Prefered Taste & Rules",
+        "Asian flavors,\n"
+        "no ready seasoning packets,\n"
+        "Finnish frozen vegetable shortcuts ok",
     )
 
     st.subheader("Portion & Protein Floors")
@@ -80,14 +82,36 @@ with st.sidebar:
         step=0.01,
     )
 
+    st.divider()
+    with st.expander("Recent Meals (Cooldown)"):
+        recent_meals = st.session_state.get("recent_meals", [])
+        if recent_meals:
+            for meal in reversed(recent_meals[-9:]):
+                st.caption(f"• {meal}")
+        else:
+            st.caption("No meals logged yet.")
+
+        if st.button("Clear History", use_container_width=True):
+            st.session_state["recent_meals"] = []
+            st.rerun()
+
 pantry = st.text_input(
     "What's already in your fridge/pantry this Sunday?",
     value="carrot, apple, banana, oat, normal soy sauce, oil",
 )
+    
+    
+
+
 
 if st.button("Generate Weekly Plan", type="primary"):
     
     min_2_dinner_protein_g = round(min_raw_chicken_for_2_dinners_g * chicken_protein_density)
+
+    # [SPOT 1] Read cooldown list before building the prompt
+    recent_meals: list[str] = st.session_state.get("recent_meals", [])
+    cooldown_meals = recent_meals[-9:]  # last ~3 weeks of 3-cook-night plans
+    cooldown_text = ", ".join(cooldown_meals) if cooldown_meals else "None yet"
 
     prompt = f"""
 Create a balanced weekly dinner plan with a few fast breakfasts.
@@ -101,6 +125,7 @@ Time constraint: {time_window}
 Taste and rules: {preferences}
 Already available; use these ingredients when possible and do not add them to
 shopping unless a meaningful extra amount is needed: {pantry}
+Cooldown meals (do not repeat these): {cooldown_text}
 
 Requirements:
 - Include generous raw protein amounts suitable for the family's needs.
