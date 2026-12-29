@@ -10,14 +10,20 @@ class GroceryItem(BaseModel):
     amount: str
 
 
+class HouseholdPortion(BaseModel):
+    person: str
+    cooked_portion_g: int
+    estimated_calories: int
+    estimated_protein_g: int
+
+
 class DayPlan(BaseModel):
     day: str
     dinner: str
     is_leftover: bool
     timeline: str
     portions: str
-    estimated_calories_per_portion: int
-    estimated_protein_g_per_portion: int
+    household_portions: list[HouseholdPortion]
 
 
 class WeeklyPlan(BaseModel):
@@ -137,9 +143,11 @@ Requirements:
 - Account for cholesterol-conscious choices and smaller, family-friendly portions.
 - Make recipes practical for a 45 minutes dinner cooking window.
 - Give a clear cooking timeline for each day.
-- Estimate calories and protein for one cooked serving of each dinner, including sauces and cooking fats.
-- Return estimated_calories_per_portion and estimated_protein_g_per_portion as whole numbers.
-- For leftover days, use the same per-portion nutrition estimates as the corresponding cooked dinner.
+- For each dinner, estimate a cooked plated portion in grams, calories, and protein separately for each person in family profile using their household profiles.
+- The serving for each person relative to their profile (eg. weight, gender, age) ; include rice and sides in each cooked portion weight.
+- Return one household_portions entry per person with person, cooked_portion_g, estimated_calories, and estimated_protein_g as whole numbers.
+- Estimate nutrition for the actual suggested serving, including sauces and cooking fats; label all values as estimates, not medical targets.
+- For leftover days, repeat the corresponding cooked dinner's serving weights and nutrition estimates.
 - Keep seasoning mild for the child unless it can be added separately at the table.
 - Do not use ready-made seasoning packets. Finnish frozen shortcuts with minimal additives are allowed.
 - Sunday prep should be short and include batch cooking or make-ahead steps.
@@ -206,16 +214,16 @@ if "plan" in st.session_state:
             with st.expander(f"**{day_plan.day}: {day_plan.dinner}**{label}"):
                 st.write(f"**Timeline:** {day_plan.timeline}")
                 st.write(f"**Portions:** {day_plan.portions}")
-                if hasattr(day_plan, "estimated_calories_per_portion") and hasattr(
-                    day_plan, "estimated_protein_g_per_portion"
-                ):
-                    st.write(
-                        "**Estimated per portion:** "
-                        f"~{day_plan.estimated_calories_per_portion} kcal, "
-                        f"~{day_plan.estimated_protein_g_per_portion} g protein"
-                    )
+                if hasattr(day_plan, "household_portions"):
+                    st.caption("Approximate estimates for suggested cooked plate sizes, including sides:")
+                    for serving in day_plan.household_portions:
+                        st.write(
+                            f"**{serving.person}:** ~{serving.cooked_portion_g} g, "
+                            f"~{serving.estimated_calories} kcal, "
+                            f"~{serving.estimated_protein_g} g protein"
+                        )
                 else:
-                    st.caption("Generate a new plan to see nutrition estimates.")
+                    st.caption("Generate a new plan to see individual serving estimates.")
 
     with tab3:
         for step in plan.sunday_prep:
